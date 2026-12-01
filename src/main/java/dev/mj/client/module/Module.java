@@ -5,12 +5,17 @@ import net.minecraft.client.MinecraftClient;
 public abstract class Module {
     private final String name;
     private boolean enabled;
+    private int key = -1;
+    boolean wasDown;
 
     protected Module(String name) { this.name = name; }
 
     public String getName() { return name; }
     public boolean isEnabled() { return enabled; }
+    public void setEnabled(boolean enabled) { this.enabled = enabled; }
     public void toggle() { enabled = !enabled; }
+    public int getKey() { return key; }
+    public void setKey(int key) { this.key = key; }
 
     public abstract void onTick(MinecraftClient mc);
 }
