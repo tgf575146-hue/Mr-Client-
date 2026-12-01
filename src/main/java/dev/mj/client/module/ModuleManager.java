@@ -45,4 +45,25 @@ public final class ModuleManager {
         Properties p = new Properties();
         try (InputStream in = Files.newInputStream(CONFIG)) {
             p.load(in);
-        } catc
+        } catch (IOException e) {
+            return;
+        }
+        for (Module m : MODULES) {
+            m.setEnabled(Boolean.parseBoolean(p.getProperty(m.getName() + ".enabled", "false")));
+            try {
+                m.setKey(Integer.parseInt(p.getProperty(m.getName() + ".key", "-1")));
+            } catch (NumberFormatException ignored) {}
+        }
+    }
+
+    public static void save() {
+        Properties p = new Properties();
+        for (Module m : MODULES) {
+            p.setProperty(m.getName() + ".enabled", String.valueOf(m.isEnabled()));
+            p.setProperty(m.getName() + ".key", String.valueOf(m.getKey()));
+        }
+        try (OutputStream out = Files.newOutputStream(CONFIG)) {
+            p.store(out, "Mr Client by Mr Boouss");
+        } catch (IOException ignored) {}
+    }
+}
