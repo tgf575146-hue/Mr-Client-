@@ -12,10 +12,17 @@ public abstract class Module {
 
     public String getName() { return name; }
     public boolean isEnabled() { return enabled; }
-    public void setEnabled(boolean enabled) { this.enabled = enabled; }
-    public void toggle() { enabled = !enabled; }
+
+    public void setEnabled(boolean value) {
+        boolean was = enabled;
+        enabled = value;
+        if (was && !value) onDisable();
+    }
+
+    public void toggle() { setEnabled(!enabled); }
     public int getKey() { return key; }
     public void setKey(int key) { this.key = key; }
 
-    public abstract void onTick(MinecraftClient mc);
+    public void onTick(MinecraftClient mc) {}
+    protected void onDisable() {}
 }
