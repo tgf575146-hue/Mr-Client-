@@ -2,6 +2,12 @@
   "required": true,
   "package": "dev.mj.client.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["MinecraftClientAccessor", "LivingEntityAccessor"],
+  "client": [
+    "MinecraftClientAccessor",
+    "LivingEntityAccessor",
+    "EntityMixin",
+    "ClientPlayNetworkHandlerMixin",
+    "ClientPlayerInteractionManagerMixin"
+  ],
   "injectors": { "defaultRequire": 1 }
 }
