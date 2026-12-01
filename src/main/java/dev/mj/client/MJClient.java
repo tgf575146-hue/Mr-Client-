@@ -9,11 +9,24 @@ import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.gui.screen.GameMenuScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
 public class MJClient implements ClientModInitializer {
+    private static boolean menuWasDown;
+
     @Override
     public void onInitializeClient() {
-        ClientTickEvents.END_CLIENT_TICK.register(ModuleManager::tick);
+        ModuleManager.load();
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            ModuleManager.tick(client);
+            boolean down = GLFW.glfwGetKey(client.getWindow().getHandle(),
+                GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
+            if (down && !menuWasDown && client.currentScreen == null) {
+                client.setScreen(new ModuleScreen(null));
+            }
+            menuWasDown = down;
+        });
 
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (screen instanceof GameMenuScreen) {
