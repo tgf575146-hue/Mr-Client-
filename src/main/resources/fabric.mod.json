@@ -5,6 +5,7 @@
   "name": "Mr Client by Mr Boouss",
   "description": "Mr Client by Mr Boouss",
   "authors": ["Mr Boouss"],
+  "icon": "assets/mrclient/icon.png",
   "environment": "client",
   "entrypoints": { "client": ["dev.mj.client.MJClient"] },
   "mixins": ["mrclient.mixins.json"],
