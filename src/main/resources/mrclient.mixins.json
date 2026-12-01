@@ -7,6 +7,7 @@
     "LivingEntityAccessor",
     "EntityMixin",
     "ClientPlayNetworkHandlerMixin",
+    "ClientCommonNetworkHandlerMixin",
     "ClientPlayerInteractionManagerMixin"
   ],
   "injectors": { "defaultRequire": 1 }
