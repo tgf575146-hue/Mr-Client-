@@ -21,9 +21,16 @@ public final class ModuleManager {
         new Attack.KillAura(),
         new Attack.TriggerBot(),
         new Attack.AutoClicker(),
+        new More.MaceReach(),
+        new More.MaceCriticals(),
+        new More.TargetHud(),
+        new More.AntiMiss(),
         new Visuals.Esp(),
         new Visuals.PlayerEsp(),
         new Visuals.ItemEsp(),
+        new Extra.Timer(),
+        new Extra.Scaffold(),
+        new Extra.AntiAim(),
         new AutoTotem(),
         new FastPlace(),
         new NoJumpDelay()
@@ -80,7 +87,7 @@ public final class ModuleManager {
             p.setProperty(m.getName() + ".key", String.valueOf(m.getKey()));
         }
         try (OutputStream out = Files.newOutputStream(CONFIG)) {
-            p.store(out, "Mr Client by Mr Boouss");
+            p.store(out, "Mr Boouss Client");
         } catch (IOException ignored) {}
     }
 }
