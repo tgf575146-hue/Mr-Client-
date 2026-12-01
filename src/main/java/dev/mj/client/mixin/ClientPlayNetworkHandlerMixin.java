@@ -4,7 +4,6 @@ import dev.mj.client.module.Combat;
 import dev.mj.client.module.ModuleManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,11 +20,5 @@ public abstract class ClientPlayNetworkHandlerMixin {
                 && packet.getEntityId() == mc.player.getId()) {
             ci.cancel();
         }
-    }
-
-    @Inject(method = "sendPacket", at = @At("HEAD"), cancellable = true)
-    private void mj$send(Packet<?> packet, CallbackInfo ci) {
-        Combat.Blink b = ModuleManager.get(Combat.Blink.class);
-        if (b != null && b.capture(packet)) ci.cancel();
     }
 }
