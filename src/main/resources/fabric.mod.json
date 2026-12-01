@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "mrclient",
+  "version": "${version}",
+  "name": "Mr Client by Mr Boouss",
+  "description": "Mr Client by Mr Boouss",
+  "authors": ["Mr Boouss"],
+  "environment": "client",
+  "entrypoints": { "client": ["dev.mj.client.MJClient"] },
+  "mixins": ["mrclient.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "1.21.11",
+    "fabric-api": "*"
+  }
+}
