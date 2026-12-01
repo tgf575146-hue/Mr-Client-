@@ -31,7 +31,7 @@ public class MJClient implements ClientModInitializer {
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (screen instanceof GameMenuScreen) {
                 Screens.getButtons(screen).add(
-                    ButtonWidget.builder(Text.literal("Mr Client by Mr Boouss"),
+                    ButtonWidget.builder(Text.literal("Mr Boouss client"),
                         btn -> client.setScreen(new ModuleScreen(screen)))
                         .dimensions(w / 2 - 102, 8, 204, 20).build());
             }
