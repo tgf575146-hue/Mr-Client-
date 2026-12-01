@@ -34,6 +34,8 @@ public final class ModuleManager {
         new AutoTotem(),
         new FastPlace(),
         new NoJumpDelay()
+        new Assist.AimAssist(),
+        new Assist.ShieldBreaker(),
     );
 
     private static final Path CONFIG =
