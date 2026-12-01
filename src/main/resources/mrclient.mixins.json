@@ -6,6 +6,8 @@
     "MinecraftClientAccessor",
     "LivingEntityAccessor",
     "EntityMixin",
+    "PlayerEntityMixin",
+    "MinecraftClientMixin",
     "ClientPlayNetworkHandlerMixin",
     "ClientCommonNetworkHandlerMixin",
     "ClientPlayerInteractionManagerMixin"
