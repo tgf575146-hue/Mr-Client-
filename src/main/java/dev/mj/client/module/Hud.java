@@ -8,7 +8,6 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayDeque;
@@ -20,7 +19,6 @@ import java.util.List;
 public final class Hud {
     private Hud() {}
 
-    // ---------- সব HUD মডিউলের বেস ----------
     public abstract static class HudModule extends Module {
         protected HudModule(String name) {
             super(name);
@@ -40,7 +38,6 @@ public final class Hud {
         public void onTick(MinecraftClient mc) {}
     }
 
-    // ---------- ক্লিক গোনার হেল্পার (CPS আর Keystrokes দুটোই ব্যবহার করে) ----------
     static final class Clicks {
         static final Deque<Long> left = new ArrayDeque<>();
         static final Deque<Long> right = new ArrayDeque<>();
@@ -62,7 +59,6 @@ public final class Hud {
         }
     }
 
-    // ---------- FPS + Ping ----------
     public static class FpsPing extends HudModule {
         public FpsPing() { super("FpsPing"); }
 
@@ -83,7 +79,6 @@ public final class Hud {
         }
     }
 
-    // ---------- Coordinates + দিক ----------
     public static class Coords extends HudModule {
         public Coords() { super("Coords"); }
 
@@ -98,7 +93,6 @@ public final class Hud {
         }
     }
 
-    // ---------- CPS ----------
     public static class Cps extends HudModule {
         public Cps() { super("CPS"); }
 
@@ -109,7 +103,6 @@ public final class Hud {
         }
     }
 
-    // ---------- Keystrokes (WASD + Space + মাউস) ----------
     public static class Keystrokes extends HudModule {
         public Keystrokes() { super("Keystrokes"); }
 
@@ -139,7 +132,6 @@ public final class Hud {
         }
     }
 
-    // ---------- Armor HUD ----------
     public static class ArmorHud extends HudModule {
         public ArmorHud() { super("ArmorHUD"); }
 
@@ -163,7 +155,6 @@ public final class Hud {
         }
     }
 
-    // ---------- Combo Counter ----------
     public static class Combo extends HudModule {
         private int combo, lastHurt, idle;
         private boolean down;
@@ -184,11 +175,9 @@ public final class Hud {
             }
             down = atk;
 
-            // নিজে মার খেলে কম্বো শেষ
             if (p.hurtTime > 0 && lastHurt == 0) combo = 0;
             lastHurt = p.hurtTime;
 
-            // ৩ সেকেন্ড কিছু না মারলে কম্বো শেষ
             if (combo > 0 && ++idle > 60) combo = 0;
         }
 
@@ -202,7 +191,6 @@ public final class Hud {
         }
     }
 
-    // ---------- Potion Effects HUD ----------
     public static class PotionHud extends HudModule {
         public PotionHud() { super("PotionHUD"); }
 
@@ -213,7 +201,7 @@ public final class Hud {
                 var type = e.getEffectType().value();
                 String name = type.getName().getString();
                 int lvl = e.getAmplifier() + 1;
-                String time = e.isInfinite() ? "∞" : fmt(e.getDuration());
+                String time = e.isInfinite() ? "\u221E" : fmt(e.getDuration());
                 String text = name + (lvl > 1 ? " " + lvl : "") + "  " + time;
                 int color = 0xFF000000 | type.getColor();
                 if (!e.isInfinite() && e.getDuration() < 200) color = 0xFFFF5555;
@@ -228,14 +216,14 @@ public final class Hud {
         }
     }
 
-    // ---------- Waypoints ----------
     public static class Waypoints extends HudModule {
         private static final int KEY_ADD = GLFW.GLFW_KEY_B;
         private static final int KEY_REMOVE = GLFW.GLFW_KEY_V;
         private static final int MAX_SHOWN = 6;
 
         private static class Point {
-            String name, dim; double x, y, z;
+            String name, dim;
+            double x, y, z;
             Point(String n, String d, double x, double y, double z) {
                 this.name = n; this.dim = d; this.x = x; this.y = y; this.z = z;
             }
@@ -251,6 +239,11 @@ public final class Hud {
             return mc.world.getRegistryKey().getValue().toString();
         }
 
+        private static double dist(double px, double py, double pz, Point w) {
+            double dx = w.x - px, dy = w.y - py, dz = w.z - pz;
+            return Math.sqrt(dx * dx + dy * dy + dz * dz);
+        }
+
         @Override
         public void onTick(MinecraftClient mc) {
             var p = mc.player;
@@ -261,7 +254,9 @@ public final class Hud {
                     points.add(new Point("Death", dimOf(mc), p.getX(), p.getY(), p.getZ()));
                     deathLogged = true;
                 }
-            } else deathLogged = false;
+            } else {
+                deathLogged = false;
+            }
 
             if (mc.currentScreen != null) return;
             long window = mc.getWindow().getHandle();
@@ -275,45 +270,41 @@ public final class Hud {
             boolean rem = GLFW.glfwGetKey(window, KEY_REMOVE) == GLFW.GLFW_PRESS;
             if (rem && !removeDown) {
                 String dim = dimOf(mc);
+                double px = p.getX(), py = p.getY(), pz = p.getZ();
                 points.stream().filter(w -> w.dim.equals(dim))
-                        .min(Comparator.comparingDouble(w -> dist(p.getPos(), w)))
+                        .min(Comparator.comparingDouble(w -> dist(px, py, pz, w)))
                         .ifPresent(points::remove);
             }
             removeDown = rem;
-        }
-
-        private static double dist(Vec3d a, Point w) {
-            double dx = w.x - a.x, dy = w.y - a.y, dz = w.z - a.z;
-            return Math.sqrt(dx * dx + dy * dy + dz * dz);
         }
 
         private static String arrow(MinecraftClient mc, Point w) {
             var p = mc.player;
             double yaw = Math.toDegrees(Math.atan2(w.z - p.getZ(), w.x - p.getX())) - 90.0;
             double rel = MathHelper.wrapDegrees(yaw - p.getYaw());
-            if (rel > -22.5 && rel <= 22.5) return "↑";
-            if (rel > 22.5 && rel <= 67.5) return "↗";
-            if (rel > 67.5 && rel <= 112.5) return "→";
-            if (rel > 112.5 && rel <= 157.5) return "↘";
-            if (rel > -67.5 && rel <= -22.5) return "↖";
-            if (rel > -112.5 && rel <= -67.5) return "←";
-            if (rel > -157.5 && rel <= -112.5) return "↙";
-            return "↓";
+            if (rel > -22.5 && rel <= 22.5) return "\u2191";
+            if (rel > 22.5 && rel <= 67.5) return "\u2197";
+            if (rel > 67.5 && rel <= 112.5) return "\u2192";
+            if (rel > 112.5 && rel <= 157.5) return "\u2198";
+            if (rel > -67.5 && rel <= -22.5) return "\u2196";
+            if (rel > -112.5 && rel <= -67.5) return "\u2190";
+            if (rel > -157.5 && rel <= -112.5) return "\u2199";
+            return "\u2193";
         }
 
         @Override
         protected void draw(DrawContext ctx, MinecraftClient mc) {
             String dim = dimOf(mc);
-            Vec3d pos = mc.player.getPos();
+            double px = mc.player.getX(), py = mc.player.getY(), pz = mc.player.getZ();
             List<Point> shown = points.stream()
                     .filter(w -> w.dim.equals(dim))
-                    .sorted(Comparator.comparingDouble(w -> dist(pos, w)))
+                    .sorted(Comparator.comparingDouble(w -> dist(px, py, pz, w)))
                     .limit(MAX_SHOWN).toList();
 
             int right = ctx.getScaledWindowWidth() - 6;
             int y = 6;
             for (Point w : shown) {
-                String text = w.name + "  " + arrow(mc, w) + "  " + (int) dist(pos, w) + "m  ("
+                String text = w.name + "  " + arrow(mc, w) + "  " + (int) dist(px, py, pz, w) + "m  ("
                         + (int) w.x + ", " + (int) w.y + ", " + (int) w.z + ")";
                 int width = mc.textRenderer.getWidth(text);
                 int color = w.name.equals("Death") ? 0xFFFF5555 : 0xFF55FFFF;
@@ -323,3 +314,4 @@ public final class Hud {
         }
     }
                          }
+        
