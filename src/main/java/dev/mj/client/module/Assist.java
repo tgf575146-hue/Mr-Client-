@@ -1,41 +1,73 @@
 package dev.mj.client.module;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.AxeItem;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
-import java.util.List;
-
 public final class Assist {
     private Assist() {}
 
     public static class AimAssist extends Module {
-        private static final double RANGE = 4.5;
-        private static final float FOV = 60f;
-        private static final float SPEED = 0.15f;
-        private static final float MAX_STEP = 4f;
+        private static final double RANGE = 3.0;
+        private static final float FOV = 100f;
+        private static final float SPEED_YAW = 0.45f;
+        private static final float SPEED_PITCH = 0.35f;
+        private static final float MAX_STEP = 14f;
+        private static final boolean ONLY_WHEN_ATTACKING = false;
+
+        private static final float MANUAL_THRESHOLD = 1.5f;
+        private static final int PAUSE_TICKS = 12;
+
+        private float lastYaw, lastPitch;
+        private boolean hasLast = false;
+        private int pause = 0;
 
         public AimAssist() { super("AimAssist"); }
 
         @Override
+        protected void onDisable() { hasLast = false; pause = 0; }
+
+        @Override
         public void onTick(MinecraftClient mc) {
-            if (mc.currentScreen != null || !mc.options.attackKey.isPressed()) return;
             var p = mc.player;
-            List<Entity> near = mc.world.getOtherEntities(p, p.getBoundingBox().expand(RANGE),
-                e -> e instanceof LivingEntity le && le.isAlive() && le.isAttackable());
+            if (p == null || mc.world == null || mc.currentScreen != null) return;
+
+            if (hasLast) {
+                float manualYaw = Math.abs(MathHelper.wrapDegrees(p.getYaw() - lastYaw));
+                float manualPitch = Math.abs(p.getPitch() - lastPitch);
+                if (manualYaw > MANUAL_THRESHOLD || manualPitch > MANUAL_THRESHOLD) {
+                    pause = PAUSE_TICKS;
+                }
+            }
+            if (pause > 0) {
+                pause--;
+                lastYaw = p.getYaw();
+                lastPitch = p.getPitch();
+                hasLast = true;
+                return;
+            }
+
+            if (ONLY_WHEN_ATTACKING && !mc.options.attackKey.isPressed()) {
+                lastYaw = p.getYaw();
+                lastPitch = p.getPitch();
+                hasLast = true;
+                return;
+            }
 
             Vec3d eye = p.getEyePos();
             float bestYaw = 0, bestPitch = 0, bestAngle = FOV;
             boolean found = false;
 
-            for (Entity e : near) {
+            for (PlayerEntity e : mc.world.getPlayers()) {
+                if (e == p || e.isSpectator() || !e.isAlive()) continue;
                 if (p.distanceTo(e) > RANGE) continue;
-                Vec3d t = e.getBoundingBox().getCenter();
+
+                Vec3d t = e.getPos().add(0, e.getHeight() * 0.65, 0);
                 double dx = t.x - eye.x, dy = t.y - eye.y, dz = t.z - eye.z;
                 float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
                 float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)));
@@ -49,11 +81,16 @@ public final class Assist {
                     found = true;
                 }
             }
-            if (!found) return;
 
-            p.setYaw(p.getYaw() + MathHelper.clamp(bestYaw * SPEED, -MAX_STEP, MAX_STEP));
-            float np = p.getPitch() + MathHelper.clamp(bestPitch * SPEED, -MAX_STEP, MAX_STEP);
-            p.setPitch(MathHelper.clamp(np, -90f, 90f));
+            if (found) {
+                p.setYaw(p.getYaw() + MathHelper.clamp(bestYaw * SPEED_YAW, -MAX_STEP, MAX_STEP));
+                float np = p.getPitch() + MathHelper.clamp(bestPitch * SPEED_PITCH, -MAX_STEP, MAX_STEP);
+                p.setPitch(MathHelper.clamp(np, -90f, 90f));
+            }
+
+            lastYaw = p.getYaw();
+            lastPitch = p.getPitch();
+            hasLast = true;
         }
     }
 
