@@ -35,7 +35,15 @@ public final class ModuleManager {
         new FastPlace(),
         new NoJumpDelay(),
         new Assist.AimAssist(),
-        new Assist.ShieldBreaker()
+        new Assist.ShieldBreaker(),
+        new Hud.PotionHud(),
+        new Hud.Waypoints(),
+        new Hud.FpsPing(),
+        new Hud.Coords(),
+        new Hud.Cps(),
+        new Hud.Keystrokes(),
+        new Hud.ArmorHud(),
+        new Hud.Combo()
     );
 
     private static final Path CONFIG =
