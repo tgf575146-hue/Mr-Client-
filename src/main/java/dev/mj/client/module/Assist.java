@@ -67,8 +67,10 @@ public final class Assist {
                 if (e == p || e.isSpectator() || !e.isAlive()) continue;
                 if (p.distanceTo(e) > RANGE) continue;
 
-                Vec3d t = e.getPos().add(0, e.getHeight() * 0.65, 0);
-                double dx = t.x - eye.x, dy = t.y - eye.y, dz = t.z - eye.z;
+                double tx = e.getX();
+                double ty = e.getY() + e.getHeight() * 0.65;
+                double tz = e.getZ();
+                double dx = tx - eye.x, dy = ty - eye.y, dz = tz - eye.z;
                 float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
                 float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)));
                 float dYaw = MathHelper.wrapDegrees(yaw - p.getYaw());
