@@ -55,9 +55,11 @@ public final class More {
                 ttl--;
             }
             if (last != null && ttl > 0 && last.isAlive()) {
+                float hearts = last.getHealth() / 2f;
+                float maxHearts = last.getMaxHealth() / 2f;
                 String text = last.getName().getString()
-                    + "  HP " + String.format("%.1f", last.getHealth())
-                    + "/" + String.format("%.0f", last.getMaxHealth());
+                    + "  HP " + String.format("%.1f", hearts)
+                    + "/" + String.format("%.0f", maxHearts);
                 mc.inGameHud.setOverlayMessage(Text.literal(text), false);
             }
         }
@@ -72,4 +74,4 @@ public final class More {
     public static class AntiMiss extends Module {
         public AntiMiss() { super("AntiMiss"); }
     }
-                  }
+}
