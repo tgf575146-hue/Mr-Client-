@@ -74,9 +74,10 @@ public class ModuleScreen extends Screen {
         return switch (n) {
             case "killaura", "triggerbot", "autoclicker", "aimassist", "shieldbreaker",
                  "criticals", "macecriticals", "macereach", "hitbox", "antiknockback",
-                 "antimiss", "autototem", "blink", "antiaim" -> "Combat";
+                 "antimiss", "autototem", "blink", "antiaim",
+                 "crystalaura", "anchoraura" -> "Combat";
             case "timer", "scaffold", "nojumpdelay" -> "Movement";
-            case "fastplace" -> "Player";
+            case "fastplace", "airplace" -> "Player";
             case "targethud", "potionhud", "waypoints", "fpsping", "coords", "cps",
                  "keystrokes", "armorhud", "combo" -> "HUD";
             default -> "Misc";
@@ -244,4 +245,4 @@ public class ModuleScreen extends Screen {
         ModuleManager.save();
     }
         }
-                
+        
