@@ -97,7 +97,7 @@ public final class Aura {
 
             // place
             if (!selectItem(pl, Items.END_CRYSTAL)) return;
-            BlockPos base = BlockPos.ofFloored(target.getPos());
+            BlockPos base = target.getBlockPos();
             for (int dx = -2; dx <= 2; dx++)
                 for (int dz = -2; dz <= 2; dz++)
                     for (int dy = -1; dy <= 0; dy++) {
@@ -136,7 +136,7 @@ public final class Aura {
             PlayerEntity target = findTarget(mc);
             if (target == null) return;
 
-            BlockPos base = BlockPos.ofFloored(target.getPos());
+            BlockPos base = target.getBlockPos();
             BlockPos anchor = null;
             for (int dx = -2; dx <= 2 && anchor == null; dx++)
                 for (int dz = -2; dz <= 2 && anchor == null; dz++)
@@ -216,3 +216,4 @@ public final class Aura {
         }
     }
 }
+
