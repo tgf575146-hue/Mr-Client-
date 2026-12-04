@@ -186,4 +186,44 @@ public final class Aura {
             cd = AIR_DELAY;
         }
     }
-                }
+
+    // =============== Auto Mace ===============
+    // Someone within 4.9 blocks while you are falling -> switches to mace and smashes them.
+    // Needs a mace in the hotbar.
+    public static class AutoMace extends Module {
+        private double fallStartY = Double.NaN;
+
+        public AutoMace() { super("AutoMace"); }
+
+        @Override
+        protected void onDisable() { fallStartY = Double.NaN; }
+
+        @Override
+        public void onTick(MinecraftClient mc) {
+            if (!ready(mc)) return;
+            ClientPlayerEntity pl = mc.player;
+
+            // track how far we have fallen
+            if (pl.isOnGround() || pl.isTouchingWater() || pl.isClimbing()) {
+                fallStartY = Double.NaN;
+                return;
+            }
+            if (Double.isNaN(fallStartY) || pl.getY() > fallStartY) fallStartY = pl.getY();
+            double fallen = fallStartY - pl.getY();
+            if (fallen < 1.6) return; // mace smash needs a real fall
+
+            net.minecraft.entity.player.PlayerEntity target = null;
+            double best = Double.MAX_VALUE;
+            for (net.minecraft.entity.player.PlayerEntity o : mc.world.getPlayers()) {
+                if (o == pl || !o.isAlive()) continue;
+                double d = pl.distanceTo(o);
+                if (d <= 4.9 && d < best) { best = d; target = o; }
+            }
+            if (target == null) return;
+            if (!selectItem(pl, Items.MACE)) return;
+
+            mc.interactionManager.attackEntity(pl, target);
+            pl.swingHand(Hand.MAIN_HAND);
+        }
+    }
+}
