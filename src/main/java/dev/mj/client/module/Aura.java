@@ -216,43 +216,69 @@ public final class Aura {
     }
 
     // =============== Auto Mace ===============
-    // Someone within 4.9 blocks while you are falling -> switches to mace and smashes them.
+    // While falling, someone near -> pull out the mace early (so the attack cooldown is ready),
+    // then smash them once within 4.9 blocks. Old item comes back when you land.
     // Needs a mace in the hotbar.
     public static class AutoMace extends Module {
+        public static double ATTACK_RANGE = 3.0;
+        public static double PREP_RANGE = 8.0;   // switch to mace when someone is this close
+        public static double MIN_FALL = 1.6;     // mace smash needs more than 1.5
+
         private double fallStartY = Double.NaN;
+        private int prevSlot = -1;
 
         public AutoMace() { super("AutoMace"); }
 
         @Override
-        protected void onDisable() { fallStartY = Double.NaN; }
+        protected void onDisable() {
+            fallStartY = Double.NaN;
+            restore(MinecraftClient.getInstance());
+        }
+
+        private void restore(MinecraftClient mc) {
+            if (prevSlot != -1 && mc != null && mc.player != null) {
+                mc.player.getInventory().setSelectedSlot(prevSlot);
+            }
+            prevSlot = -1;
+        }
 
         @Override
         public void onTick(MinecraftClient mc) {
             if (!ready(mc)) return;
             ClientPlayerEntity pl = mc.player;
 
-            // track how far we have fallen
+            // landed -> reset and give the old item back
             if (pl.isOnGround() || pl.isTouchingWater() || pl.isClimbing()) {
                 fallStartY = Double.NaN;
+                restore(mc);
                 return;
             }
             if (Double.isNaN(fallStartY) || pl.getY() > fallStartY) fallStartY = pl.getY();
             double fallen = fallStartY - pl.getY();
-            if (fallen < 1.6) return; // mace smash needs a real fall
+            if (fallen < MIN_FALL) return;
 
             net.minecraft.entity.player.PlayerEntity target = null;
             double best = Double.MAX_VALUE;
             for (net.minecraft.entity.player.PlayerEntity o : mc.world.getPlayers()) {
                 if (o == pl || !o.isAlive()) continue;
                 double d = pl.distanceTo(o);
-                if (d <= 4.9 && d < best) { best = d; target = o; }
+                if (d <= PREP_RANGE && d < best) { best = d; target = o; }
             }
             if (target == null) return;
-            if (!selectItem(pl, Items.MACE)) return;
 
-            mc.interactionManager.attackEntity(pl, target);
-            pl.swingHand(Hand.MAIN_HAND);
+            // pull out the mace early so the cooldown recovers before the hit
+            if (!pl.getMainHandStack().isOf(Items.MACE)) {
+                int cur = pl.getInventory().getSelectedSlot();
+                if (!selectItem(pl, Items.MACE)) return;
+                if (prevSlot == -1) prevSlot = cur;
+                return;
+            }
+
+            // hit only when in range and the attack is fully charged
+            if (best <= ATTACK_RANGE && pl.getAttackCooldownProgress(0.0f) >= 0.9f) {
+                mc.interactionManager.attackEntity(pl, target);
+                pl.swingHand(Hand.MAIN_HAND);
+            }
         }
     }
-                                                                }
-                
+}
