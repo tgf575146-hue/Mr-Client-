@@ -75,7 +75,7 @@ public class ModuleScreen extends Screen {
             case "killaura", "triggerbot", "autoclicker", "aimassist", "shieldbreaker",
                  "criticals", "macecriticals", "macereach", "hitbox", "antiknockback",
                  "antimiss", "autototem", "blink", "antiaim",
-                 "crystalaura", "anchoraura", "automace" -> "Combat";
+                 "crystalaura", "anchoraura", "automace", "targetstrafe" -> "Combat";
             case "timer", "scaffold", "nojumpdelay", "sprint", "speed", "bhop", "fly", "jetpack",
                  "highjump", "step", "spider", "jesus", "nofall", "autowalk", "glide",
                  "airjump", "safewalk", "sneak", "inventorymove" -> "Movement";
