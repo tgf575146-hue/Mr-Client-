@@ -76,7 +76,9 @@ public class ModuleScreen extends Screen {
                  "criticals", "macecriticals", "macereach", "hitbox", "antiknockback",
                  "antimiss", "autototem", "blink", "antiaim",
                  "crystalaura", "anchoraura", "automace" -> "Combat";
-            case "timer", "scaffold", "nojumpdelay" -> "Movement";
+            case "timer", "scaffold", "nojumpdelay", "sprint", "speed", "bhop", "fly", "jetpack",
+                 "highjump", "step", "spider", "jesus", "nofall", "autowalk", "glide",
+                 "airjump", "safewalk", "sneak", "inventorymove" -> "Movement";
             case "fastplace", "airplace" -> "Player";
             case "targethud", "potionhud", "waypoints", "fpsping", "coords", "cps",
                  "keystrokes", "armorhud", "combo" -> "HUD";
