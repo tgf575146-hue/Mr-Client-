@@ -22,6 +22,7 @@ public final class ModuleManager {
         new Aura.AnchorAura(),
         new Aura.AirPlace(),
         new Aura.AutoMace(),
+        new Pvp.TargetStrafe(),
         new Moves.Sprint(),
         new Moves.Speed(),
         new Moves.Bhop(),
