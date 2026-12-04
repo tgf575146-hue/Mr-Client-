@@ -21,6 +21,7 @@ public final class ModuleManager {
         new Aura.CrystalAura(),
         new Aura.AnchorAura(),
         new Aura.AirPlace(),
+        new Aura.AutoMace(),
         new Attack.KillAura(),
         new Attack.TriggerBot(),
         new Attack.AutoClicker(),
