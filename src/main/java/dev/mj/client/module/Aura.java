@@ -49,20 +49,34 @@ public final class Aura {
     }
 
     // =============== Crystal Aura ===============
-    // Look at obsidian/bedrock -> crystal is placed and exploded automatically.
-    // Needs end crystals in the hotbar.
+    // Look at obsidian/bedrock -> hit nearby player, place crystal, explode it.
+    // When done (you look away) your previous hotbar item comes back.
     public static class CrystalAura extends Module {
         private BlockPos pending = null; // obsidian we just placed a crystal on
         private int pendingTicks = 0;
+        private int prevSlot = -1;       // slot we had before switching to the crystal
 
         public CrystalAura() { super("CrystalAura"); }
 
         @Override
-        protected void onDisable() { pending = null; }
+        protected void onDisable() { restoreSlot(MinecraftClient.getInstance()); pending = null; }
+
+        private void restoreSlot(MinecraftClient mc) {
+            if (prevSlot != -1 && mc != null && mc.player != null) {
+                mc.player.getInventory().setSelectedSlot(prevSlot);
+            }
+            prevSlot = -1;
+        }
 
         @Override
         public void onTick(MinecraftClient mc) {
             if (!ready(mc)) return;
+            boolean busy = run(mc);
+            if (!busy) restoreSlot(mc);
+        }
+
+        // returns true while we are still working (so the slot is NOT restored yet)
+        private boolean run(MinecraftClient mc) {
             ClientPlayerEntity pl = mc.player;
 
             // 1) explode the crystal we just placed
@@ -74,27 +88,27 @@ public final class Aura {
                     if (pl.distanceTo(e) <= RANGE + 1) { attack(mc, e); hit = true; }
                 }
                 if (hit || pendingTicks > 10) pending = null;
-                if (hit) return;
+                return true;
             }
 
             HitResult ht = mc.crosshairTarget;
-            if (ht == null) return;
+            if (ht == null) return false;
 
             // 2) looking straight at a crystal -> break it
             if (ht.getType() == HitResult.Type.ENTITY
                     && ((EntityHitResult) ht).getEntity() instanceof EndCrystalEntity c) {
                 attack(mc, c);
-                return;
+                return true;
             }
 
             // 3) looking at obsidian/bedrock -> place a crystal
-            if (pending == null && ht.getType() == HitResult.Type.BLOCK) {
+            if (ht.getType() == HitResult.Type.BLOCK) {
                 BlockPos p = ((BlockHitResult) ht).getBlockPos();
-                if (!canPlace(mc, p)) return;
+                if (!canPlace(mc, p)) return false;
 
-                // hit a player standing near this block first, then place the crystal (same tick)
+                // hit a player near this block first (same tick)
                 net.minecraft.entity.player.PlayerEntity near = null;
-                double best = 4.9 * 4.9; // within 4.9 blocks of the crystal spot
+                double best = 4.9 * 4.9;
                 for (net.minecraft.entity.player.PlayerEntity o : mc.world.getPlayers()) {
                     if (o == pl || !o.isAlive() || pl.distanceTo(o) > RANGE) continue;
                     double d = o.squaredDistanceTo(Vec3d.ofCenter(p.up()));
@@ -105,11 +119,16 @@ public final class Aura {
                     pl.swingHand(Hand.MAIN_HAND);
                 }
 
-                if (!selectItem(pl, Items.END_CRYSTAL)) return;
+                if (prevSlot == -1 && !pl.getMainHandStack().isOf(Items.END_CRYSTAL)) {
+                    prevSlot = pl.getInventory().getSelectedSlot();
+                }
+                if (!selectItem(pl, Items.END_CRYSTAL)) { prevSlot = -1; return false; }
                 use(mc, p, Vec3d.ofCenter(p).add(0, 0.5, 0));
                 pending = p;
                 pendingTicks = 0;
+                return true;
             }
+            return false;
         }
 
         private boolean canPlace(MinecraftClient mc, BlockPos p) {
@@ -123,20 +142,18 @@ public final class Aura {
     }
 
     // =============== Anchor Aura ===============
-    // Right-click a respawn anchor -> glowstone charge + explode, same tick.
-    // Needs glowstone in hotbar. Works in Overworld/End (anchors explode there).
+    // Just LOOK at a respawn anchor -> glowstone charge + explode automatically,
+    // then your previous hotbar item comes back.
     public static class AnchorAura extends Module {
-        private boolean prevUse = false;
+        private int cd = 0;
 
         public AnchorAura() { super("AnchorAura"); }
 
         @Override
         public void onTick(MinecraftClient mc) {
             if (!ready(mc)) return;
-            boolean down = mc.options.useKey.isPressed();
-            boolean click = down && !prevUse;
-            prevUse = down;
-            if (!click || mc.currentScreen != null) return;
+            if (cd > 0) { cd--; return; }
+            if (mc.currentScreen != null) return;
 
             HitResult ht = mc.crosshairTarget;
             if (ht == null || ht.getType() != HitResult.Type.BLOCK) return;
@@ -145,18 +162,29 @@ public final class Aura {
 
             ClientPlayerEntity pl = mc.player;
             int charges = mc.world.getBlockState(pos).get(RespawnAnchorBlock.CHARGES);
+            int prev = pl.getInventory().getSelectedSlot(); // remember what we were holding
 
-            if (charges == 0 && selectItem(pl, Items.GLOWSTONE)) {
+            // 1) charge with glowstone (only if empty)
+            if (charges == 0) {
+                if (!selectItem(pl, Items.GLOWSTONE)) return;
                 use(mc, pos, Vec3d.ofCenter(pos));
             }
-            // switch to a non-glowstone slot, then interact to detonate
-            for (int i = 0; i < 9; i++) {
-                if (!pl.getInventory().getStack(i).isOf(Items.GLOWSTONE)) {
-                    pl.getInventory().setSelectedSlot(i);
-                    break;
+
+            // 2) switch to a non-glowstone slot (prefer the previous one), then detonate
+            int det = -1;
+            if (!pl.getInventory().getStack(prev).isOf(Items.GLOWSTONE)) {
+                det = prev;
+            } else {
+                for (int i = 0; i < 9; i++) {
+                    if (!pl.getInventory().getStack(i).isOf(Items.GLOWSTONE)) { det = i; break; }
                 }
             }
+            if (det != -1) pl.getInventory().setSelectedSlot(det);
             use(mc, pos, Vec3d.ofCenter(pos));
+
+            // 3) give the previous item back
+            pl.getInventory().setSelectedSlot(prev);
+            cd = 3;
         }
     }
 
@@ -226,4 +254,5 @@ public final class Aura {
             pl.swingHand(Hand.MAIN_HAND);
         }
     }
-}
+                                                                }
+                
