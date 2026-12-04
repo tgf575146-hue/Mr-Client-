@@ -75,7 +75,7 @@ public class ModuleScreen extends Screen {
             case "killaura", "triggerbot", "autoclicker", "aimassist", "shieldbreaker",
                  "criticals", "macecriticals", "macereach", "hitbox", "antiknockback",
                  "antimiss", "autototem", "blink", "antiaim",
-                 "crystalaura", "anchoraura" -> "Combat";
+                 "crystalaura", "anchoraura", "automace" -> "Combat";
             case "timer", "scaffold", "nojumpdelay" -> "Movement";
             case "fastplace", "airplace" -> "Player";
             case "targethud", "potionhud", "waypoints", "fpsping", "coords", "cps",
@@ -244,5 +244,4 @@ public class ModuleScreen extends Screen {
     public void removed() {
         ModuleManager.save();
     }
-        }
-        
+}
