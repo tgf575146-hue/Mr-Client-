@@ -3,8 +3,14 @@ package dev.mj.client.module;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
@@ -25,6 +31,11 @@ public final class Pvp {
     public static double WEB_TARGET_RANGE = 8.0; // AutoWeb: target search range
     public static double WEB_REACH = 4.5;        // AutoWeb: how far you can place
     public static int WEB_DELAY = 2;             // AutoWeb: ticks between placements
+    public static int LUNGE_KEY = GLFW.GLFW_KEY_R; // LungeSwap: press this key to swap + hit
+    public static int LUNGE_SWAP_DELAY = 1;      // LungeSwap: ticks to wait after swapping (raise on laggy servers)
+    public static int LUNGE_BACK_DELAY = 2;      // LungeSwap: ticks to wait after hitting before swapping back
+    public static int LUNGE_MAX_WAIT = 10;       // LungeSwap: max ticks to wait for the attack cooldown
+    public static boolean LUNGE_REQUIRE_ENCHANT = false; // only use spears that have Lunge
 
     // =============== TargetStrafe ===============
     // Hold W (or any move key) near a player -> you circle around them and keep facing them.
@@ -262,4 +273,89 @@ public final class Pvp {
             cd = WEB_DELAY;
         }
     }
-}
+
+    // =============== LungeSwap ===============
+    // Press LUNGE_KEY any time (no target or range needed): swaps to a spear (prefers one with
+    // Lunge), waits for the attack cooldown, does a real attack click (jab / lunge), then swaps
+    // back to your old item. Works in the air too - it just clicks, like you would.
+    public static class LungeSwap extends Module {
+        private int state = 0;       // 0 idle, 1 waiting to click, 2 waiting to swap back
+        private int wait = 0;
+        private int waited = 0;
+        private int prev = -1;
+        private boolean wasDown = false;
+
+        public LungeSwap() { super("LungeSwap"); }
+
+        @Override
+        protected void onDisable() { abort(MinecraftClient.getInstance()); }
+
+        private void abort(MinecraftClient mc) {
+            if (prev != -1 && mc != null && mc.player != null) {
+                mc.player.getInventory().setSelectedSlot(prev);
+            }
+            prev = -1; state = 0; wait = 0; waited = 0;
+        }
+
+        private static boolean isSpear(ItemStack st) {
+            if (st.isEmpty()) return false;
+            return Registries.ITEM.getId(st.getItem()).getPath().endsWith("_spear");
+        }
+
+        private static boolean hasLunge(ItemStack st) {
+            for (var e : st.getEnchantments().getEnchantments()) {
+                if (e.matchesId(Identifier.ofVanilla("lunge"))) return true;
+            }
+            return false;
+        }
+
+        private static int findSpear(ClientPlayerEntity pl) {
+            int any = -1;
+            for (int i = 0; i < 9; i++) {
+                ItemStack st = pl.getInventory().getStack(i);
+                if (!isSpear(st)) continue;
+                if (hasLunge(st)) return i;
+                if (any == -1) any = i;
+            }
+            return LUNGE_REQUIRE_ENCHANT ? -1 : any;
+        }
+
+        @Override
+        public void onTick(MinecraftClient mc) {
+            if (mc.player == null || mc.world == null) return;
+            ClientPlayerEntity pl = mc.player;
+            long win = mc.getWindow().getHandle();
+            boolean down = mc.currentScreen == null
+                && GLFW.glfwGetKey(win, LUNGE_KEY) == GLFW.GLFW_PRESS;
+            boolean press = down && !wasDown; // one swap per key press
+            wasDown = down;
+
+            if (state == 0) {
+                if (!press) return;
+                int slot = findSpear(pl);
+                if (slot == -1) return;
+                prev = pl.getInventory().getSelectedSlot();
+                pl.getInventory().setSelectedSlot(slot);
+                state = 1; wait = LUNGE_SWAP_DELAY; waited = 0;
+                return;
+            }
+
+            if (state == 1) {
+                if (wait > 0) { wait--; return; }
+                if (pl.getAttackCooldownProgress(0.0f) < 0.9f && waited < LUNGE_MAX_WAIT) {
+                    waited++;
+                    return;
+                }
+                // a real attack click, handled by the game on the next input pass
+                KeyBinding.onKeyPressed(InputUtil.fromTranslationKey(
+                    mc.options.attackKey.getBoundKeyTranslationKey()));
+                state = 2; wait = LUNGE_BACK_DELAY;
+                return;
+            }
+
+            // state 2: give the old item back
+            if (wait > 0) { wait--; return; }
+            abort(mc);
+        }
+    }
+        }
